@@ -1,0 +1,553 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  Dices,
+  Lock,
+  Plus,
+  Search,
+  Sparkles,
+  Unlock,
+  Wind,
+  X,
+} from 'lucide-react';
+import {
+  BASE_OBJECTS,
+  CONCEPTUAL_PRINCIPLES,
+  CONCEPTUAL_THEMES,
+  STUDIO_COLOR_MAP,
+  STUDIO_COLORS,
+} from '@/data/catalog';
+import { useAbsurdStore } from '@/store/useAbsurdStore';
+import { ConceptualTheme } from '@/types/absurd';
+
+export function LeftConfigPanel() {
+  const theme = useAbsurdStore((s) => s.theme);
+  const setTheme = useAbsurdStore((s) => s.setTheme);
+  const baseObject = useAbsurdStore((s) => s.baseObject);
+  const setBaseObject = useAbsurdStore((s) => s.setBaseObject);
+  const modifiers = useAbsurdStore((s) => s.modifiers);
+  const toggleModifier = useAbsurdStore((s) => s.toggleModifier);
+  const addCustomModifier = useAbsurdStore((s) => s.addCustomModifier);
+  const removeModifier = useAbsurdStore((s) => s.removeModifier);
+  const backgroundMode = useAbsurdStore((s) => s.backgroundMode);
+  const setBackgroundMode = useAbsurdStore((s) => s.setBackgroundMode);
+  const backgroundColor = useAbsurdStore((s) => s.backgroundColor);
+  const setBackgroundColor = useAbsurdStore((s) => s.setBackgroundColor);
+  const antiGravityEnabled = useAbsurdStore((s) => s.antiGravityEnabled);
+  const setAntiGravityEnabled = useAbsurdStore((s) => s.setAntiGravityEnabled);
+  const seed = useAbsurdStore((s) => s.seed);
+  const setSeed = useAbsurdStore((s) => s.setSeed);
+  const rerollSeed = useAbsurdStore((s) => s.rerollSeed);
+  const seedLocked = useAbsurdStore((s) => s.seedLocked);
+  const toggleSeedLock = useAbsurdStore((s) => s.toggleSeedLock);
+  const setActiveStage = useAbsurdStore((s) => s.setActiveStage);
+
+  const [themeGridExpanded, setThemeGridExpanded] = useState(false);
+  const [objectDropdownOpen, setObjectDropdownOpen] = useState(false);
+  const [objectQuery, setObjectQuery] = useState('');
+  const [customModInput, setCustomModInput] = useState('');
+  const objectDropdownRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!objectDropdownOpen) return;
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (
+        objectDropdownRef.current &&
+        target &&
+        !objectDropdownRef.current.contains(target)
+      ) {
+        setObjectDropdownOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setObjectDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [objectDropdownOpen]);
+
+  const selectedThemeMeta = useMemo(
+    () => CONCEPTUAL_THEMES.find((t) => t.id === theme) ?? CONCEPTUAL_THEMES[0],
+    [theme]
+  );
+
+  const filteredObjects = useMemo(() => {
+    const q = objectQuery.trim().toLowerCase();
+    if (!q || !objectDropdownOpen) return BASE_OBJECTS;
+    const matches = BASE_OBJECTS.filter(
+      (o) =>
+        o.name.toLowerCase().includes(q) ||
+        o.category.toLowerCase().includes(q) ||
+        o.keywords.some((k) => k.includes(q))
+    );
+    return matches.length > 0 ? matches : BASE_OBJECTS;
+  }, [objectQuery, objectDropdownOpen]);
+
+  const activeColorMeta =
+    STUDIO_COLOR_MAP[backgroundColor] ?? STUDIO_COLOR_MAP.cobalt_blue;
+
+  const principleSet = useMemo(
+    () => new Set<string>(CONCEPTUAL_PRINCIPLES.map((p) => p.id)),
+    []
+  );
+  const customModifiers = modifiers.filter((m) => !principleSet.has(m));
+
+  const handleAddCustomModifier = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customModInput.trim()) return;
+    addCustomModifier(customModInput);
+    setCustomModInput('');
+  };
+
+  return (
+    <aside
+      aria-label="Object Configuration Panel"
+      onFocus={() => setActiveStage(1)}
+      className="flex w-full shrink-0 flex-col border-b border-[#27272E] bg-[#121215] lg:h-full lg:w-[320px] lg:border-r lg:border-b-0 xl:w-[336px]"
+    >
+      {/* Panel Header */}
+      <div className="flex h-10 shrink-0 items-center justify-between border-b border-[#27272E] px-4">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+            01 // Object Config
+          </span>
+        </div>
+        <span className="font-mono text-[10px] text-[#6E6E78]">
+          READY-MADE SPEC
+        </span>
+      </div>
+
+      {/* Scrollable Inspector Controls */}
+      <div className="flex-1 space-y-5 overflow-y-auto p-4">
+        {/* SECTION 1: Conceptual Theme Selector (15 themes) */}
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="theme-select"
+              className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#A1A1AA] uppercase"
+            >
+              Conceptual Theme (15)
+            </label>
+            <button
+              type="button"
+              id="btn-toggle-theme-grid"
+              onClick={() => setThemeGridExpanded((v) => !v)}
+              className="font-mono text-[10px] text-[#A1A1AA] underline-offset-2 hover:text-[#F4F4F0] hover:underline"
+            >
+              {themeGridExpanded ? 'Hide Grid' : 'View Matrix'}
+            </button>
+          </div>
+
+          <div className="relative">
+            <select
+              id="theme-select"
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as ConceptualTheme)}
+              className="w-full appearance-none rounded-sm border border-[#27272E] bg-[#18181D] py-2 pr-8 pl-3 text-xs font-medium text-[#F4F4F0] transition-colors focus:border-[#F4F4F0] focus:outline-none"
+            >
+              {CONCEPTUAL_THEMES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.code} — {item.id}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E78]" />
+          </div>
+
+          <p className="text-[11px] leading-relaxed text-[#7E7E8A]">
+            {selectedThemeMeta.cue}
+          </p>
+
+          {themeGridExpanded && (
+            <div className="grid grid-cols-2 gap-1 border border-[#27272E] bg-[#0B0B0D] p-1.5">
+              {CONCEPTUAL_THEMES.map((item) => {
+                const selected = item.id === theme;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setTheme(item.id);
+                      setThemeGridExpanded(false);
+                    }}
+                    className={`truncate rounded-[2px] px-2 py-1 text-left text-[10px] transition-colors ${
+                      selected
+                        ? 'bg-[#F4F4F0] font-semibold text-[#0B0B0D]'
+                        : 'text-[#A1A1AA] hover:bg-[#18181D] hover:text-[#F4F4F0]'
+                    }`}
+                    title={item.id}
+                  >
+                    {item.id}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <div className="h-px bg-[#27272E]" />
+
+        {/* SECTION 2: Base Object Searchable Dropdown + Custom Input */}
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="base-object-input"
+              className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#A1A1AA] uppercase"
+            >
+              Base Ready-Made Object
+            </label>
+            <span className="font-mono text-[10px] text-[#6E6E78]">
+              {BASE_OBJECTS.length} PRESETS
+            </span>
+          </div>
+
+          <div ref={objectDropdownRef} className="relative">
+            <div className="relative flex items-center">
+              <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#6E6E78]" />
+              <input
+                id="base-object-input"
+                type="text"
+                value={baseObject}
+                onFocus={() => {
+                  setObjectQuery('');
+                  setObjectDropdownOpen(true);
+                }}
+                onChange={(e) => {
+                  setBaseObject(e.target.value);
+                  setObjectQuery(e.target.value);
+                  setObjectDropdownOpen(true);
+                }}
+                placeholder="Type or search everyday object..."
+                className="w-full rounded-sm border border-[#27272E] bg-[#18181D] py-2 pr-8 pl-8 text-xs text-[#F4F4F0] placeholder-[#6E6E78] transition-colors focus:border-[#F4F4F0] focus:outline-none"
+              />
+              <button
+                type="button"
+                aria-label="Toggle object list"
+                onClick={() => setObjectDropdownOpen((v) => !v)}
+                className="absolute right-2 rounded p-0.5 text-[#6E6E78] hover:text-[#F4F4F0]"
+              >
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${
+                    objectDropdownOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            </div>
+
+            {objectDropdownOpen && (
+              <div className="absolute z-30 mt-1 max-h-52 w-full overflow-y-auto rounded-sm border border-[#3A3A44] bg-[#141418] py-1 shadow-xl">
+                <div className="flex items-center justify-between border-b border-[#27272E] px-2.5 py-1">
+                  <span className="font-mono text-[9px] tracking-wider text-[#6E6E78] uppercase">
+                    Select or Keep Custom Text
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setObjectDropdownOpen(false)}
+                    className="font-mono text-[9px] text-[#A1A1AA] hover:text-[#F4F4F0]"
+                  >
+                    CLOSE
+                  </button>
+                </div>
+                {filteredObjects.map((obj) => {
+                  const isMatch =
+                    obj.name.toLowerCase() === baseObject.trim().toLowerCase();
+                  return (
+                    <button
+                      key={obj.name}
+                      type="button"
+                      onClick={() => {
+                        setBaseObject(obj.name);
+                        setObjectQuery('');
+                        setObjectDropdownOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs transition-colors ${
+                        isMatch
+                          ? 'bg-[#202026] font-medium text-[#F4F4F0]'
+                          : 'text-[#D4D4D8] hover:bg-[#1C1C22]'
+                      }`}
+                    >
+                      <span>{obj.name}</span>
+                      <span className="font-mono text-[9px] text-[#6E6E78] uppercase">
+                        {obj.category}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <div className="h-px bg-[#27272E]" />
+
+        {/* SECTION 3: Conceptual Principles & Custom Modifiers */}
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#A1A1AA] uppercase">
+              Curator Principles
+            </span>
+            <Sparkles className="h-3 w-3 text-[#6E6E78]" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5">
+            {CONCEPTUAL_PRINCIPLES.map((p) => {
+              const active = modifiers.includes(p.id);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => toggleModifier(p.id)}
+                  title={p.summary}
+                  className={`flex items-center justify-between rounded-sm border px-2 py-1.5 text-left text-[11px] transition-colors ${
+                    active
+                      ? 'border-[#F4F4F0] bg-[#202026] font-medium text-[#F4F4F0]'
+                      : 'border-[#27272E] bg-[#18181D] text-[#A1A1AA] hover:border-[#3A3A44] hover:text-[#F4F4F0]'
+                  }`}
+                >
+                  <span className="truncate">{p.id}</span>
+                  {active && <Check className="ml-1 h-3 w-3 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Custom Modifier Input */}
+          <form onSubmit={handleAddCustomModifier} className="flex gap-1.5">
+            <input
+              type="text"
+              value={customModInput}
+              onChange={(e) => setCustomModInput(e.target.value)}
+              placeholder="Add custom twist (e.g. cast iron)..."
+              className="min-w-0 flex-1 rounded-sm border border-[#27272E] bg-[#18181D] px-2.5 py-1.5 text-[11px] text-[#F4F4F0] placeholder-[#6E6E78] focus:border-[#F4F4F0] focus:outline-none"
+            />
+            <button
+              type="submit"
+              aria-label="Add modifier"
+              className="flex items-center justify-center rounded-sm border border-[#27272E] bg-[#18181D] px-2 text-[#A1A1AA] hover:border-[#3A3A44] hover:text-[#F4F4F0]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          </form>
+
+          {customModifiers.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {customModifiers.map((mod) => (
+                <span
+                  key={mod}
+                  className="inline-flex items-center gap-1 rounded-sm border border-[#3A3A44] bg-[#202026] px-2 py-0.5 text-[10px] text-[#E4E4E7]"
+                >
+                  <span>{mod}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeModifier(mod)}
+                    aria-label={`Remove ${mod}`}
+                    className="text-[#7E7E8A] hover:text-[#F4F4F0]"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <div className="h-px bg-[#27272E]" />
+
+        {/* SECTION 4: Background Selector (White Cube vs Cyclorama Color Matrix) */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#A1A1AA] uppercase">
+              Studio Stage
+            </span>
+            <span className="font-mono text-[10px] text-[#6E6E78]">
+              {backgroundMode === 'white_cube'
+                ? 'GALLERY PLINTH'
+                : activeColorMeta.hex}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 rounded-sm border border-[#27272E] bg-[#0B0B0D] p-0.5">
+            <button
+              type="button"
+              id="btn-bg-white-cube"
+              onClick={() => setBackgroundMode('white_cube')}
+              className={`rounded-[2px] px-2 py-1.5 text-[11px] font-medium transition-colors ${
+                backgroundMode === 'white_cube'
+                  ? 'bg-[#F4F4F0] text-[#0B0B0D]'
+                  : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+              }`}
+            >
+              White Cube Gallery
+            </button>
+            <button
+              type="button"
+              id="btn-bg-cyclorama"
+              onClick={() => setBackgroundMode('color_matrix')}
+              className={`rounded-[2px] px-2 py-1.5 text-[11px] font-medium transition-colors ${
+                backgroundMode === 'color_matrix'
+                  ? 'bg-[#F4F4F0] text-[#0B0B0D]'
+                  : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+              }`}
+            >
+              Studio Cyclorama
+            </button>
+          </div>
+
+          {/* 7-Swatch Color Matrix */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-[#A1A1AA]">Color Matrix</span>
+              <span className="font-medium text-[#F4F4F0]">
+                {backgroundMode === 'white_cube'
+                  ? 'Gallery White (#F2F1EC)'
+                  : activeColorMeta.name}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5">
+              {STUDIO_COLORS.map((swatch) => {
+                const isSelected =
+                  backgroundMode === 'color_matrix' &&
+                  backgroundColor === swatch.id;
+                return (
+                  <button
+                    key={swatch.id}
+                    type="button"
+                    id={`swatch-${swatch.id}`}
+                    title={`${swatch.name} (${swatch.hex})`}
+                    aria-label={`Select ${swatch.name} cyclorama`}
+                    onClick={() => setBackgroundColor(swatch.id)}
+                    className={`group relative flex h-8 items-center justify-center rounded-sm border transition-transform ${
+                      isSelected
+                        ? 'scale-[1.04] border-[#F4F4F0] ring-1 ring-[#F4F4F0]'
+                        : 'border-[#3A3A44] hover:border-[#A1A1AA]'
+                    }`}
+                    style={{ backgroundColor: swatch.hex }}
+                  >
+                    {isSelected && (
+                      <Check
+                        className={`h-3.5 w-3.5 ${
+                          swatch.isDark ? 'text-white' : 'text-[#0B0B0D]'
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <div className="h-px bg-[#27272E]" />
+
+        {/* SECTION 5: Prominent Anti-Gravity Mode Toggle */}
+        <section className="rounded-sm border border-[#27272E] bg-[#18181D] p-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5">
+                <Wind className="h-3.5 w-3.5 text-[#F4F4F0]" />
+                <span className="text-xs font-semibold text-[#F4F4F0]">
+                  Anti-Gravity Mode
+                </span>
+              </div>
+              <p className="font-mono text-[10px] tracking-wider text-[#7E7E8A] uppercase">
+                {antiGravityEnabled
+                  ? 'ZERO-G // SUSPENDED IN MID-AIR'
+                  : '1G // GROUNDED ON SURFACE'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              id="toggle-anti-gravity"
+              aria-checked={antiGravityEnabled}
+              aria-label="Toggle Anti-Gravity Mode"
+              onClick={() => setAntiGravityEnabled(!antiGravityEnabled)}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                antiGravityEnabled
+                  ? 'border-[#F4F4F0] bg-[#F4F4F0]'
+                  : 'border-[#3A3A44] bg-[#0B0B0D]'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
+                  antiGravityEnabled
+                    ? 'translate-x-5.5 bg-[#0B0B0D]'
+                    : 'translate-x-1 bg-[#7E7E8A]'
+                }`}
+              />
+            </button>
+          </div>
+        </section>
+
+        {/* SECTION 6: Deterministic Seed Control */}
+        <section className="space-y-2 pb-2">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="seed-input"
+              className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#A1A1AA] uppercase"
+            >
+              Deterministic Seed
+            </label>
+            <span className="font-mono text-[10px] text-[#6E6E78]">
+              {seedLocked ? 'LOCKED' : 'AUTO-ROLL'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <input
+              id="seed-input"
+              type="number"
+              value={seed}
+              onChange={(e) => setSeed(Number(e.target.value))}
+              className="min-w-0 flex-1 rounded-sm border border-[#27272E] bg-[#18181D] px-2.5 py-1.5 font-mono text-xs text-[#F4F4F0] focus:border-[#F4F4F0] focus:outline-none"
+            />
+            <button
+              type="button"
+              id="btn-lock-seed"
+              onClick={toggleSeedLock}
+              title={seedLocked ? 'Unlock seed' : 'Lock seed'}
+              className={`flex h-8 w-8 items-center justify-center rounded-sm border transition-colors ${
+                seedLocked
+                  ? 'border-[#F4F4F0] bg-[#F4F4F0] text-[#0B0B0D]'
+                  : 'border-[#27272E] bg-[#18181D] text-[#A1A1AA] hover:text-[#F4F4F0]'
+              }`}
+            >
+              {seedLocked ? (
+                <Lock className="h-3.5 w-3.5" />
+              ) : (
+                <Unlock className="h-3.5 w-3.5" />
+              )}
+            </button>
+            <button
+              type="button"
+              id="btn-reroll-seed"
+              onClick={rerollSeed}
+              title="Generate new seed"
+              className="flex h-8 w-8 items-center justify-center rounded-sm border border-[#27272E] bg-[#18181D] text-[#A1A1AA] transition-colors hover:border-[#3A3A44] hover:text-[#F4F4F0]"
+            >
+              <Dices className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </section>
+      </div>
+    </aside>
+  );
+}

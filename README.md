@@ -2,6 +2,11 @@
 
 A desktop-first conceptual art studio web application that transforms everyday objects into museum-grade ready-made sculptures with minimalist studio cyclorama lighting, White Cube plinth staging, optional Anti-Gravity physics, Stage 2 locked-layer editing, and multi-tier archival & kinetic micro-motion exports.
 
+## Live Web App (GitHub Pages)
+
+- **Run Online:** https://illsound-cmd.github.io/absurd-ai/
+- `docs/index.html` is a zero-build, zero-dependency standalone HTML version of the studio (with statically compiled Tailwind CSS, inline sculpture plates, and bundled `gifenc` GIF encoding) that runs directly on GitHub Pages or locally in any browser.
+
 ## Features
 
 - **3-Column Dark Studio Workspace (`Figma` / `Blender` Aesthetic)**

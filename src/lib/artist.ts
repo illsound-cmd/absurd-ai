@@ -1,5 +1,4 @@
 import {
-  BASE_OBJECTS,
   CURATED_ARTWORKS,
   CuratedArtworkMeta,
   STUDIO_COLOR_MAP,
@@ -105,56 +104,41 @@ export function matchStudioArtwork(
   baseObject: string,
   theme: ConceptualTheme,
   layers: ArtworkLayer[],
-  seed: number
+  seed: number,
+  avoidArtworkId?: string
 ): CuratedArtworkMeta {
   const baseLayer =
     layers.find((l) => l.role === 'BASE')?.value || baseObject;
-  const fullLayerText = layers
-    .map((l) => l.value.toLowerCase())
-    .join(' ');
-  const baseLower = baseLayer.toLowerCase();
+  const baseLower = baseLayer.toLowerCase().trim();
 
-  let bestScore = -1;
-  let bestArtwork = CURATED_ARTWORKS[0];
+  const exact = CURATED_ARTWORKS.find(
+    (art) => art.baseObject.toLowerCase() === baseLower
+  );
+  if (exact) return exact;
 
-  const objectEntry =
-    BASE_OBJECTS.find(
-      (entry) => entry.enLower === baseLower || entry.ruLower === baseLower
-    ) ??
-    BASE_OBJECTS.find((entry) =>
-      entry.keywords.some((kw) => baseLower.includes(kw))
-    );
-
+  let bestKwScore = 0;
+  let bestKwArtwork: CuratedArtworkMeta | null = null;
   for (const art of CURATED_ARTWORKS) {
-    let score = 0;
-
-    if (art.baseObject.toLowerCase() === baseLower) {
-      score += 100;
-    }
-    if (objectEntry && objectEntry.preferredArtworkId === art.id) {
-      score += 65;
-    }
-
+    let kwScore = 0;
     for (const kw of art.keywords) {
-      if (baseLower.includes(kw)) score += 28;
-      if (fullLayerText.includes(kw)) score += 12;
+      if (baseLower.includes(kw)) kwScore += 28;
     }
-
-    if (art.themes.includes(theme)) {
-      score += 18;
-    }
-
-    // Small deterministic tie-breaker so different seeds pick cleanly
-    const tieBreak = ((hashString(`${seed}:${art.id}`) % 100) / 100) * 6;
-    score += tieBreak;
-
-    if (score > bestScore) {
-      bestScore = score;
-      bestArtwork = art;
+    if (kwScore > bestKwScore) {
+      bestKwScore = kwScore;
+      bestKwArtwork = art;
     }
   }
+  if (bestKwArtwork && bestKwScore >= 28 && bestKwArtwork.id !== avoidArtworkId) {
+    return bestKwArtwork;
+  }
 
-  return bestArtwork;
+  const startIdx =
+    hashString(`${baseLower}:${seed}:${theme}`) % CURATED_ARTWORKS.length;
+  let pick = CURATED_ARTWORKS[startIdx];
+  if (avoidArtworkId && pick.id === avoidArtworkId) {
+    pick = CURATED_ARTWORKS[(startIdx + 1) % CURATED_ARTWORKS.length];
+  }
+  return pick;
 }
 
 /**

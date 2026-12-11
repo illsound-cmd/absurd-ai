@@ -14,8 +14,9 @@ import {
   Square,
   Terminal,
 } from 'lucide-react';
-import { STUDIO_COLOR_MAP } from '@/data/catalog';
+import { BASE_OBJECTS, STUDIO_COLOR_MAP } from '@/data/catalog';
 import { compileMasterPromptParts } from '@/lib/artist';
+import { UI_COPY } from '@/lib/i18n';
 import { computeKineticFrame, KINETIC_PRESETS } from '@/lib/kineticPresets';
 import {
   extractSculptureSprite,
@@ -51,6 +52,12 @@ const ASPECT_OPTIONS: {
 ];
 
 export function CenterArtCanvas() {
+  const uiLang = useAbsurdStore((s) => s.uiLang);
+  const t = UI_COPY[uiLang];
+  const baseObject = useAbsurdStore((s) => s.baseObject);
+  const apiProvider = useAbsurdStore((s) => s.apiProvider);
+  const apiKey = useAbsurdStore((s) => s.apiKey);
+  const setSettingsModalOpen = useAbsurdStore((s) => s.setSettingsModalOpen);
   const aspectRatio = useAbsurdStore((s) => s.aspectRatio);
   const setAspectRatio = useAbsurdStore((s) => s.setAspectRatio);
   const backgroundMode = useAbsurdStore((s) => s.backgroundMode);
@@ -78,6 +85,7 @@ export function CenterArtCanvas() {
   const isGenerating = useAbsurdStore((s) => s.isGenerating);
   const generatingPhase = useAbsurdStore((s) => s.generatingPhase);
   const error = useAbsurdStore((s) => s.error);
+  const isLiveApi = apiProvider !== 'builtin' && apiKey.trim().length > 0;
   const generateConcept = useAbsurdStore((s) => s.generateConcept);
   const setActiveStage = useAbsurdStore((s) => s.setActiveStage);
   const setExportModalOpen = useAbsurdStore((s) => s.setExportModalOpen);
@@ -413,12 +421,12 @@ export function CenterArtCanvas() {
             {copiedMj9 ? (
               <>
                 <Check className="h-3 w-3" />
-                <span>Copied MJ9</span>
+                <span>{t.copiedMj9}</span>
               </>
             ) : (
               <>
                 <Copy className="h-3 w-3" />
-                <span>Copy MJ v9</span>
+                <span>{t.copyMj9}</span>
               </>
             )}
           </button>
@@ -434,10 +442,52 @@ export function CenterArtCanvas() {
             }`}
           >
             <Terminal className="h-3 w-3" />
-            <span className="hidden sm:inline">Prompt</span>
+            <span className="hidden sm:inline">{t.prompt}</span>
           </button>
         </div>
       </div>
+
+      {/* Demo Mode / Nano Banana Explanation Banner */}
+      {!isLiveApi && (
+        <div
+          id="demo-mode-banner"
+          className="demo-banner-theme flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2 text-[11px]"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" />
+            <span className="leading-snug">
+              {t.demoBanner(
+                (() => {
+                  const clean = baseObject.trim().toLowerCase();
+                  const hit = BASE_OBJECTS.find(
+                    (o) => o.enLower === clean || o.ruLower === clean
+                  );
+                  return uiLang === 'ru' && hit
+                    ? `${hit.ru} (${hit.name})`
+                    : baseObject;
+                })()
+              )}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              id="btn-banner-connect-api"
+              onClick={() => setSettingsModalOpen(true)}
+              className="demo-banner-btn-primary rounded-sm px-2.5 py-1 font-mono text-[10px] font-semibold"
+            >
+              {t.connectApiBtn}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopyMj9()}
+              className="rounded-sm border border-current/30 px-2 py-1 font-mono text-[10px]"
+            >
+              {t.copyMj9Full}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Live Preview Canvas Stage */}
       <div
@@ -640,7 +690,7 @@ export function CenterArtCanvas() {
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            <span>{isGenerating ? 'GENERATING...' : 'GENERATE'}</span>
+            <span>{isGenerating ? t.generating : t.generate}</span>
           </button>
 
           <button
@@ -653,7 +703,7 @@ export function CenterArtCanvas() {
                 : 'border-[#3A3A44] bg-[#18181D] text-[#E4E4E7] hover:border-[#F4F4F0] hover:text-white'
             }`}
           >
-            <span>NEXT (EDIT LAYERS)</span>
+            <span>{t.nextLayers}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
 
@@ -668,7 +718,7 @@ export function CenterArtCanvas() {
           >
             <Film className="h-3.5 w-3.5 text-[#A1A1AA]" />
             <Download className="h-3.5 w-3.5" />
-            <span>EXPORT</span>
+            <span>{t.exportBtn}</span>
           </button>
         </div>
       </div>

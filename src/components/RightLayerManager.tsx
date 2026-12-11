@@ -11,9 +11,12 @@ import {
   Unlock,
 } from 'lucide-react';
 import { LAYER_SUGGESTIONS } from '@/data/catalog';
+import { UI_COPY } from '@/lib/i18n';
 import { useAbsurdStore } from '@/store/useAbsurdStore';
 
 export function RightLayerManager() {
+  const uiLang = useAbsurdStore((s) => s.uiLang);
+  const t = UI_COPY[uiLang];
   const layers = useAbsurdStore((s) => s.layers);
   const seed = useAbsurdStore((s) => s.seed);
   const activeStage = useAbsurdStore((s) => s.activeStage);
@@ -45,7 +48,7 @@ export function RightLayerManager() {
         <div className="flex items-center gap-2">
           <Layers className="h-3.5 w-3.5 text-[#A1A1AA]" />
           <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
-            02 // Layer Manager
+            {t.rightHeader}
           </span>
         </div>
         <span
@@ -55,25 +58,25 @@ export function RightLayerManager() {
               : 'bg-[#18181D] text-[#6E6E78]'
           }`}
         >
-          STAGE 2
+          {t.stage2}
         </span>
       </div>
 
       {/* Seed Preservation Status Strip */}
       <div className="flex shrink-0 items-center justify-between border-b border-[#27272E] bg-[#0B0B0D]/60 px-4 py-2 font-mono text-[10px]">
         <span className="text-[#A1A1AA]">
-          SEED <strong className="text-[#F4F4F0]">#{seed}</strong>
+          {t.seedPrefix} <strong className="text-[#F4F4F0]">#{seed}</strong>
         </span>
         <span className="text-[#7E7E8A]">
-          {lockedCount} FROZEN / {unlockedCount} ACTIVE
+          {lockedCount} {uiLang === 'ru' ? 'ЗАКРЕП.' : 'FROZEN'} /{' '}
+          {unlockedCount} {uiLang === 'ru' ? 'АКТИВ.' : 'ACTIVE'}
         </span>
       </div>
 
       {/* Component Cards Stack */}
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         <p className="text-[11px] leading-relaxed text-[#7E7E8A]">
-          Swap individual sculpture components below. Lock layers you want
-          preserved, then regenerate unlocked elements under the same seed.
+          {t.layerHelp}
         </p>
 
         {layers.map((layer, index) => {

@@ -21,14 +21,24 @@ import {
   STUDIO_COLOR_MAP,
   STUDIO_COLORS,
 } from '@/data/catalog';
+import {
+  getColorLabel,
+  getPrincipleLabel,
+  getThemeCue,
+  getThemeLabel,
+  UI_COPY,
+} from '@/lib/i18n';
 import { useAbsurdStore } from '@/store/useAbsurdStore';
 import { ConceptualTheme } from '@/types/absurd';
 
 export function LeftConfigPanel() {
+  const uiLang = useAbsurdStore((s) => s.uiLang);
+  const t = UI_COPY[uiLang];
   const theme = useAbsurdStore((s) => s.theme);
   const setTheme = useAbsurdStore((s) => s.setTheme);
   const baseObject = useAbsurdStore((s) => s.baseObject);
   const setBaseObject = useAbsurdStore((s) => s.setBaseObject);
+  const selectBaseObject = useAbsurdStore((s) => s.selectBaseObject);
   const modifiers = useAbsurdStore((s) => s.modifiers);
   const toggleModifier = useAbsurdStore((s) => s.toggleModifier);
   const addCustomModifier = useAbsurdStore((s) => s.addCustomModifier);
@@ -162,11 +172,11 @@ export function LeftConfigPanel() {
       <div className="flex h-10 shrink-0 items-center justify-between border-b border-[#27272E] px-4">
         <div className="flex items-center gap-2">
           <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
-            01 // Object Config
+            {t.leftHeader}
           </span>
         </div>
         <span className="font-mono text-[10px] text-[#6E6E78]">
-          READY-MADE SPEC
+          {t.leftSpec}
         </span>
       </div>
 
@@ -179,7 +189,7 @@ export function LeftConfigPanel() {
               htmlFor="theme-select"
               className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#A1A1AA] uppercase"
             >
-              Conceptual Theme (15)
+              {t.themeLabel}
             </label>
             <button
               type="button"
@@ -187,7 +197,7 @@ export function LeftConfigPanel() {
               onClick={() => setThemeGridExpanded((v) => !v)}
               className="font-mono text-[10px] text-[#A1A1AA] underline-offset-2 hover:text-[#F4F4F0] hover:underline"
             >
-              {themeGridExpanded ? 'Hide Grid' : 'View Matrix'}
+              {themeGridExpanded ? t.hideGrid : t.viewMatrix}
             </button>
           </div>
 
@@ -200,7 +210,7 @@ export function LeftConfigPanel() {
             >
               {CONCEPTUAL_THEMES.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.code} — {item.id}
+                  {item.code} — {getThemeLabel(item.id, uiLang)}
                 </option>
               ))}
             </select>
@@ -208,7 +218,7 @@ export function LeftConfigPanel() {
           </div>
 
           <p className="text-[11px] leading-relaxed text-[#7E7E8A]">
-            {selectedThemeMeta.cue}
+            {getThemeCue(selectedThemeMeta.id, selectedThemeMeta.cue, uiLang)}
           </p>
 
           {themeGridExpanded && (
@@ -228,9 +238,9 @@ export function LeftConfigPanel() {
                         ? 'bg-[#F4F4F0] font-semibold text-[#0B0B0D]'
                         : 'text-[#A1A1AA] hover:bg-[#18181D] hover:text-[#F4F4F0]'
                     }`}
-                    title={item.id}
+                    title={getThemeLabel(item.id, uiLang)}
                   >
-                    {item.id}
+                    {getThemeLabel(item.id, uiLang)}
                   </button>
                 );
               })}
@@ -247,10 +257,10 @@ export function LeftConfigPanel() {
               htmlFor="base-object-input"
               className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#A1A1AA] uppercase"
             >
-              Base Ready-Made Object
+              {t.baseObjectLabel}
             </label>
             <span className="font-mono text-[10px] text-[#6E6E78]">
-              {BASE_OBJECTS.length.toLocaleString()} PRESETS
+              {BASE_OBJECTS.length.toLocaleString()} {t.presetsWord}
             </span>
           </div>
 
@@ -263,11 +273,13 @@ export function LeftConfigPanel() {
               className="w-full appearance-none rounded-sm border border-[#27272E] bg-[#0B0B0D] py-1.5 pr-8 pl-2.5 text-[11px] text-[#D4D4D8] focus:border-[#F4F4F0] focus:outline-none"
             >
               <option value="all">
-                All Categories ({BASE_OBJECTS.length.toLocaleString()})
+                {t.allCategories} ({BASE_OBJECTS.length.toLocaleString()})
               </option>
               {OBJECT_CATEGORIES.map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.en} / {cat.ru} ({cat.count})
+                  {uiLang === 'ru'
+                    ? `${cat.ru} / ${cat.en} (${cat.count})`
+                    : `${cat.en} / ${cat.ru} (${cat.count})`}
                 </option>
               ))}
             </select>
@@ -291,7 +303,7 @@ export function LeftConfigPanel() {
                     setObjectQuery(e.target.value);
                     setObjectDropdownOpen(true);
                   }}
-                  placeholder="Search EN / RU (e.g. утюг) or custom..."
+                  placeholder={t.searchPlaceholder}
                   className="w-full rounded-sm border border-[#27272E] bg-[#18181D] py-2 pr-8 pl-8 text-xs text-[#F4F4F0] placeholder-[#6E6E78] transition-colors focus:border-[#F4F4F0] focus:outline-none"
                 />
                 <button
@@ -310,14 +322,26 @@ export function LeftConfigPanel() {
               <button
                 type="button"
                 id="btn-random-object"
-                title="Pick random object from active category"
+                title={t.randomObjectTitle}
                 onClick={() => {
                   const pool = objectSearchResult.pool;
                   if (pool.length === 0) return;
-                  const pick = pool[Math.floor(Math.random() * pool.length)];
-                  setBaseObject(pick.name);
+                  let pick = pool[Math.floor(Math.random() * pool.length)];
+                  if (
+                    pool.length > 1 &&
+                    pick.enLower === baseObject.trim().toLowerCase()
+                  ) {
+                    pick =
+                      pool[
+                        (pool.indexOf(pick) +
+                          1 +
+                          Math.floor(Math.random() * (pool.length - 1))) %
+                          pool.length
+                      ];
+                  }
                   setObjectQuery('');
                   setObjectDropdownOpen(false);
+                  void selectBaseObject(pick.name);
                 }}
                 className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm border border-[#27272E] bg-[#18181D] text-[#A1A1AA] transition-colors hover:border-[#F4F4F0] hover:text-[#F4F4F0]"
               >
@@ -327,7 +351,10 @@ export function LeftConfigPanel() {
 
             {activeRuEntry && (
               <p className="mt-1 truncate font-mono text-[10px] text-[#7E7E8A]">
-                RU: {activeRuEntry.ru} • {activeRuEntry.categoryRu}
+                RU: {activeRuEntry.ru} •{' '}
+                {uiLang === 'ru'
+                  ? activeRuEntry.categoryRu
+                  : activeRuEntry.category}
               </p>
             )}
 
@@ -336,17 +363,17 @@ export function LeftConfigPanel() {
                 <div className="flex items-center justify-between border-b border-[#27272E] px-2.5 py-1">
                   <span className="font-mono text-[9px] tracking-wider text-[#6E6E78] uppercase">
                     {objectSearchResult.totalMatches === 0
-                      ? '0 matches — keeping custom text'
+                      ? '0 matches'
                       : objectSearchResult.totalMatches > 60
-                        ? `${objectSearchResult.totalMatches.toLocaleString()} matches · Top 60`
-                        : `${objectSearchResult.totalMatches} matches`}
+                        ? `${objectSearchResult.totalMatches.toLocaleString()} · Top 60`
+                        : `${objectSearchResult.totalMatches}`}
                   </span>
                   <button
                     type="button"
                     onClick={() => setObjectDropdownOpen(false)}
                     className="font-mono text-[9px] text-[#A1A1AA] hover:text-[#F4F4F0]"
                   >
-                    CLOSE
+                    {uiLang === 'ru' ? 'ЗАКРЫТЬ' : 'CLOSE'}
                   </button>
                 </div>
                 {objectSearchResult.items.map((obj) => {
@@ -356,9 +383,9 @@ export function LeftConfigPanel() {
                       key={`${obj.catId}:${obj.name}`}
                       type="button"
                       onClick={() => {
-                        setBaseObject(obj.name);
                         setObjectQuery('');
                         setObjectDropdownOpen(false);
+                        void selectBaseObject(obj.name);
                       }}
                       className={`flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs transition-colors ${
                         isMatch
@@ -368,14 +395,14 @@ export function LeftConfigPanel() {
                     >
                       <span className="min-w-0 truncate">
                         <span className="font-medium text-[#F4F4F0]">
-                          {obj.name}
+                          {uiLang === 'ru' ? obj.ru : obj.name}
                         </span>
                         <span className="ml-1.5 text-[10px] text-[#8E8E99]">
-                          {obj.ru}
+                          {uiLang === 'ru' ? obj.name : obj.ru}
                         </span>
                       </span>
                       <span className="shrink-0 font-mono text-[9px] text-[#6E6E78] uppercase">
-                        {obj.category}
+                        {obj.catId}
                       </span>
                     </button>
                   );
@@ -391,7 +418,7 @@ export function LeftConfigPanel() {
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#A1A1AA] uppercase">
-              Curator Principles
+              {t.principlesLabel}
             </span>
             <Sparkles className="h-3 w-3 text-[#6E6E78]" />
           </div>
@@ -411,7 +438,9 @@ export function LeftConfigPanel() {
                       : 'border-[#27272E] bg-[#18181D] text-[#A1A1AA] hover:border-[#3A3A44] hover:text-[#F4F4F0]'
                   }`}
                 >
-                  <span className="truncate">{p.id}</span>
+                  <span className="truncate">
+                    {getPrincipleLabel(p.id, uiLang)}
+                  </span>
                   {active && <Check className="ml-1 h-3 w-3 shrink-0" />}
                 </button>
               );
@@ -464,11 +493,13 @@ export function LeftConfigPanel() {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#A1A1AA] uppercase">
-              Studio Stage
+              {t.stageLabel}
             </span>
             <span className="font-mono text-[10px] text-[#6E6E78]">
               {backgroundMode === 'white_cube'
-                ? 'GALLERY PLINTH'
+                ? uiLang === 'ru'
+                  ? 'ПОСТАМЕНТ'
+                  : 'GALLERY PLINTH'
                 : activeColorMeta.hex}
             </span>
           </div>
@@ -484,7 +515,7 @@ export function LeftConfigPanel() {
                   : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
               }`}
             >
-              White Cube Gallery
+              {t.whiteCube}
             </button>
             <button
               type="button"
@@ -496,18 +527,20 @@ export function LeftConfigPanel() {
                   : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
               }`}
             >
-              Studio Cyclorama
+              {t.cyclorama}
             </button>
           </div>
 
           {/* 7-Swatch Color Matrix */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-[#A1A1AA]">Color Matrix</span>
+              <span className="text-[#A1A1AA]">{t.colorMatrix}</span>
               <span className="font-medium text-[#F4F4F0]">
                 {backgroundMode === 'white_cube'
-                  ? 'Gallery White (#F2F1EC)'
-                  : activeColorMeta.name}
+                  ? uiLang === 'ru'
+                    ? 'Музейный белый (#F2F1EC)'
+                    : 'Gallery White (#F2F1EC)'
+                  : getColorLabel(activeColorMeta.id, activeColorMeta.name, uiLang)}
               </span>
             </div>
 
@@ -516,13 +549,14 @@ export function LeftConfigPanel() {
                 const isSelected =
                   backgroundMode === 'color_matrix' &&
                   backgroundColor === swatch.id;
+                const label = getColorLabel(swatch.id, swatch.name, uiLang);
                 return (
                   <button
                     key={swatch.id}
                     type="button"
                     id={`swatch-${swatch.id}`}
-                    title={`${swatch.name} (${swatch.hex})`}
-                    aria-label={`Select ${swatch.name} cyclorama`}
+                    title={`${label} (${swatch.hex})`}
+                    aria-label={`Select ${label} cyclorama`}
                     onClick={() => setBackgroundColor(swatch.id)}
                     className={`group relative flex h-8 items-center justify-center rounded-sm border transition-transform ${
                       isSelected
@@ -533,9 +567,8 @@ export function LeftConfigPanel() {
                   >
                     {isSelected && (
                       <Check
-                        className={`h-3.5 w-3.5 ${
-                          swatch.isDark ? 'text-white' : 'text-[#0B0B0D]'
-                        }`}
+                        className="h-3.5 w-3.5"
+                        style={{ color: swatch.isDark ? '#FFFFFF' : '#0B0B0D' }}
                       />
                     )}
                   </button>
@@ -554,13 +587,11 @@ export function LeftConfigPanel() {
               <div className="flex items-center gap-1.5">
                 <Wind className="h-3.5 w-3.5 text-[#F4F4F0]" />
                 <span className="text-xs font-semibold text-[#F4F4F0]">
-                  Anti-Gravity Mode
+                  {t.antiGravity}
                 </span>
               </div>
               <p className="font-mono text-[10px] tracking-wider text-[#7E7E8A] uppercase">
-                {antiGravityEnabled
-                  ? 'ZERO-G // SUSPENDED IN MID-AIR'
-                  : '1G // GROUNDED ON SURFACE'}
+                {antiGravityEnabled ? t.zeroG : t.oneG}
               </p>
             </div>
 

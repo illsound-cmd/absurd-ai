@@ -64,6 +64,9 @@ interface AbsurdActions {
     imageSize?: import('@/types/absurd').NanoBananaImageSize;
     useLiveCurator?: boolean;
   }) => void;
+  toggleUiLang: () => void;
+  toggleThemeMode: () => void;
+  selectBaseObject: (baseObject: string) => Promise<void>;
 
   updateLayerValue: (id: string, value: string) => void;
   toggleLayerLock: (id: string) => void;
@@ -175,6 +178,8 @@ function buildInitialState(): AbsurdState {
     customModelId: '',
     imageSize: '2K',
     useLiveCurator: true,
+    uiLang: 'ru',
+    themeMode: 'dark',
   };
 }
 
@@ -284,6 +289,80 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
       useLiveCurator: config.useLiveCurator ?? state.useLiveCurator,
     })),
 
+  toggleUiLang: () =>
+    set((state) => {
+      const nextLang = state.uiLang === 'ru' ? 'en' : 'ru';
+      if (typeof window !== 'undefined') {
+        document.documentElement.lang = nextLang;
+        try {
+          window.localStorage.setItem(
+            'absurd_ai_ui_prefs_v1',
+            JSON.stringify({ lang: nextLang, themeMode: state.themeMode })
+          );
+        } catch {
+          // ignore
+        }
+      }
+      return { uiLang: nextLang };
+    }),
+
+  toggleThemeMode: () =>
+    set((state) => {
+      const nextTheme = state.themeMode === 'dark' ? 'light' : 'dark';
+      if (typeof window !== 'undefined') {
+        document.documentElement.classList.toggle('light', nextTheme === 'light');
+        document.documentElement.classList.toggle('dark', nextTheme !== 'light');
+        try {
+          window.localStorage.setItem(
+            'absurd_ai_ui_prefs_v1',
+            JSON.stringify({ lang: state.uiLang, themeMode: nextTheme })
+          );
+        } catch {
+          // ignore
+        }
+      }
+      return { themeMode: nextTheme };
+    }),
+
+  selectBaseObject: async (baseObject) => {
+    const state = get();
+    const updatedLayers = state.layers.map((l) =>
+      l.role === 'BASE' ? { ...l, value: baseObject, isLocked: false } : l
+    );
+    set({ baseObject, layers: updatedLayers });
+    const useLive =
+      state.apiProvider !== 'builtin' && state.apiKey.trim().length > 0;
+    if (!useLive) {
+      await get().generateConcept();
+    } else {
+      const localCur = generateCuratorConcept({
+        baseObject,
+        theme: state.theme,
+        modifiers: state.modifiers,
+        seed: state.seed,
+        mode: 'full',
+      });
+      const compiledPrompt = compileMasterPrompt({
+        visualDescription: localCur.visualDescription,
+        antiGravityEnabled: state.antiGravityEnabled,
+        backgroundMode: state.backgroundMode,
+        backgroundColor: state.backgroundColor,
+      });
+      set({
+        layers: localCur.layers,
+        curatorStatement: {
+          title: localCur.title,
+          year: localCur.year,
+          principle: localCur.principle,
+          materials: localCur.materials,
+          artistStatement: localCur.artistStatement,
+          visualDescription: localCur.visualDescription,
+        },
+        compiledPrompt,
+      });
+    }
+  },
+
   updateLayerValue: (id, value) =>
     set((state) => ({
       layers: state.layers.map((layer) =>
@@ -346,6 +425,22 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
             patch.imageSize = saved.imageSize || '2K';
             patch.useLiveCurator = saved.useLiveCurator !== false;
           }
+        }
+        const rawPrefs = window.localStorage.getItem('absurd_ai_ui_prefs_v1');
+        if (rawPrefs) {
+          const prefs = JSON.parse(rawPrefs) as {
+            lang?: 'ru' | 'en';
+            themeMode?: 'dark' | 'light';
+          };
+          const lang = prefs.lang === 'en' ? 'en' : 'ru';
+          const themeMode = prefs.themeMode === 'light' ? 'light' : 'dark';
+          patch.uiLang = lang;
+          patch.themeMode = themeMode;
+          document.documentElement.lang = lang;
+          document.documentElement.classList.toggle('light', themeMode === 'light');
+          document.documentElement.classList.toggle('dark', themeMode !== 'light');
+        } else {
+          document.documentElement.lang = 'ru';
         }
       } catch {
         // Ignore invalid localStorage config
@@ -481,7 +576,8 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
           state.baseObject,
           state.theme,
           curatorData.layers,
-          nextSeed
+          nextSeed,
+          state.artworkId
         );
         artistData = {
           compiledPrompt: compileMasterPrompt({

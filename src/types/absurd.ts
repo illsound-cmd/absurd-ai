@@ -190,4 +190,6 @@ export interface AbsurdState {
   customModelId: string;
   imageSize: NanoBananaImageSize;
   useLiveCurator: boolean;
+  uiLang: 'ru' | 'en';
+  themeMode: 'dark' | 'light';
 }

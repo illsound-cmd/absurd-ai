@@ -27,7 +27,24 @@ export function StudioHeader() {
   const randomizeStudio = useAbsurdStore((s) => s.randomizeStudio);
   const isGenerating = useAbsurdStore((s) => s.isGenerating);
   const apiProvider = useAbsurdStore((s) => s.apiProvider);
+  const nanoModelId = useAbsurdStore((s) => s.nanoModelId);
+  const imageSize = useAbsurdStore((s) => s.imageSize);
   const seed = useAbsurdStore((s) => s.seed);
+
+  const activeNanoTag =
+    nanoModelId === 'gemini-nano-banana-3'
+      ? 'NB-3'
+      : nanoModelId === 'gemini-nano-banana-2.1'
+        ? 'NB-2.1'
+        : nanoModelId === 'gemini-3-pro-image'
+          ? 'NB-PRO'
+          : nanoModelId === 'gemini-3.1-flash-image'
+            ? 'NB-2'
+            : nanoModelId === 'gemini-3.1-flash-lite-image'
+              ? 'NB-LITE'
+              : nanoModelId === 'gemini-2.5-flash-image'
+                ? 'NB-1'
+                : 'CUSTOM';
 
   const handleStageClick = (stage: StudioStage) => {
     setActiveStage(stage);
@@ -128,12 +145,16 @@ export function StudioHeader() {
           type="button"
           id="btn-open-settings"
           onClick={() => setSettingsModalOpen(true)}
-          title="Engine & API Settings"
+          title="Engine & Nano Banana API Settings"
           className="flex items-center gap-1.5 rounded-sm border border-[#27272E] bg-[#18181D] px-2.5 py-1 text-[11px] font-medium text-[#D4D4D8] transition-colors hover:border-[#3A3A44] hover:bg-[#202026] hover:text-[#F4F4F0]"
         >
           <Settings2 className="h-3.5 w-3.5" />
           <span className="hidden font-mono text-[10px] uppercase lg:inline">
-            {apiProvider === 'builtin' ? 'STUDIO ENGINE' : apiProvider}
+            {apiProvider === 'builtin'
+              ? 'STUDIO ENGINE'
+              : apiProvider === 'gemini'
+                ? `GEMINI ${activeNanoTag} • ${imageSize}`
+                : apiProvider}
           </span>
         </button>
       </div>

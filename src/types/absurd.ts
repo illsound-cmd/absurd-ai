@@ -61,6 +61,19 @@ export type ImageSourceKind = 'curated_studio' | 'live_api';
 
 export type ApiProviderId = 'builtin' | 'gemini' | 'openai' | 'fal';
 
+export type NanoBananaModelAlias = '3' | '2.1' | 'pro' | '2' | 'lite' | '1';
+
+export type NanoBananaImageSize = '512' | '1K' | '2K' | '4K' | '8K';
+
+export interface NanoBananaModelMeta {
+  alias: NanoBananaModelAlias;
+  shortTag: string;
+  id: string;
+  label: string;
+  sizes: NanoBananaImageSize[];
+  defaultSize: NanoBananaImageSize;
+}
+
 export interface VisualGrade {
   contrast: number;
   saturate: number;
@@ -123,6 +136,9 @@ export interface ArtistGenerateRequest {
   curatorStatement: CuratorStatement;
   seed: number;
   mode: 'full' | 'selective_regen';
+  nanoModelId?: string;
+  imageSize?: NanoBananaImageSize;
+  referenceImageDataUrl?: string;
 }
 
 export interface ArtistGenerateResponse {
@@ -170,4 +186,8 @@ export interface AbsurdState {
   settingsModalOpen: boolean;
   apiProvider: ApiProviderId;
   apiKey: string;
+  nanoModelId: string;
+  customModelId: string;
+  imageSize: NanoBananaImageSize;
+  useLiveCurator: boolean;
 }

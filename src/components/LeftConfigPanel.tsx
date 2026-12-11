@@ -17,6 +17,7 @@ import {
   BASE_OBJECTS,
   CONCEPTUAL_PRINCIPLES,
   CONCEPTUAL_THEMES,
+  OBJECT_CATEGORIES,
   STUDIO_COLOR_MAP,
   STUDIO_COLORS,
 } from '@/data/catalog';
@@ -82,22 +83,58 @@ export function LeftConfigPanel() {
     };
   }, [objectDropdownOpen]);
 
+  const [objectCategory, setObjectCategory] = useState<string>('all');
+
   const selectedThemeMeta = useMemo(
     () => CONCEPTUAL_THEMES.find((t) => t.id === theme) ?? CONCEPTUAL_THEMES[0],
     [theme]
   );
 
-  const filteredObjects = useMemo(() => {
+  const objectSearchResult = useMemo(() => {
+    const pool =
+      objectCategory === 'all'
+        ? BASE_OBJECTS
+        : BASE_OBJECTS.filter((o) => o.catId === objectCategory);
     const q = objectQuery.trim().toLowerCase();
-    if (!q || !objectDropdownOpen) return BASE_OBJECTS;
-    const matches = BASE_OBJECTS.filter(
-      (o) =>
-        o.name.toLowerCase().includes(q) ||
+    if (!q || !objectDropdownOpen) {
+      return {
+        items: pool.slice(0, 60),
+        totalMatches: pool.length,
+        pool,
+      };
+    }
+
+    const prefixMatches = [];
+    const subMatches = [];
+    for (const o of pool) {
+      if (o.enLower.startsWith(q) || o.ruLower.startsWith(q)) {
+        prefixMatches.push(o);
+      } else if (
+        o.enLower.includes(q) ||
+        o.ruLower.includes(q) ||
         o.category.toLowerCase().includes(q) ||
-        o.keywords.some((k) => k.includes(q))
+        o.categoryRu.toLowerCase().includes(q)
+      ) {
+        subMatches.push(o);
+      }
+    }
+    const merged = [...prefixMatches, ...subMatches];
+    return {
+      items: merged.slice(0, 60),
+      totalMatches: merged.length,
+      pool,
+    };
+  }, [objectCategory, objectQuery, objectDropdownOpen]);
+
+  const activeRuEntry = useMemo(() => {
+    const clean = baseObject.trim().toLowerCase();
+    if (!clean) return null;
+    return (
+      BASE_OBJECTS.find(
+        (o) => o.enLower === clean || o.ruLower === clean
+      ) ?? null
     );
-    return matches.length > 0 ? matches : BASE_OBJECTS;
-  }, [objectQuery, objectDropdownOpen]);
+  }, [baseObject]);
 
   const activeColorMeta =
     STUDIO_COLOR_MAP[backgroundColor] ?? STUDIO_COLOR_MAP.cobalt_blue;
@@ -203,7 +240,7 @@ export function LeftConfigPanel() {
 
         <div className="h-px bg-[#27272E]" />
 
-        {/* SECTION 2: Base Object Searchable Dropdown + Custom Input */}
+        {/* SECTION 2: Base Object Searchable Dropdown + Category Filter + Custom Input */}
         <section className="space-y-2">
           <div className="flex items-center justify-between">
             <label
@@ -213,48 +250,96 @@ export function LeftConfigPanel() {
               Base Ready-Made Object
             </label>
             <span className="font-mono text-[10px] text-[#6E6E78]">
-              {BASE_OBJECTS.length} PRESETS
+              {BASE_OBJECTS.length.toLocaleString()} PRESETS
             </span>
           </div>
 
+          <div className="relative">
+            <select
+              id="object-category-select"
+              aria-label="Filter objects by category"
+              value={objectCategory}
+              onChange={(e) => setObjectCategory(e.target.value)}
+              className="w-full appearance-none rounded-sm border border-[#27272E] bg-[#0B0B0D] py-1.5 pr-8 pl-2.5 text-[11px] text-[#D4D4D8] focus:border-[#F4F4F0] focus:outline-none"
+            >
+              <option value="all">
+                All Categories ({BASE_OBJECTS.length.toLocaleString()})
+              </option>
+              {OBJECT_CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.en} / {cat.ru} ({cat.count})
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E78]" />
+          </div>
+
           <div ref={objectDropdownRef} className="relative">
-            <div className="relative flex items-center">
-              <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#6E6E78]" />
-              <input
-                id="base-object-input"
-                type="text"
-                value={baseObject}
-                onFocus={() => {
-                  setObjectQuery('');
-                  setObjectDropdownOpen(true);
-                }}
-                onChange={(e) => {
-                  setBaseObject(e.target.value);
-                  setObjectQuery(e.target.value);
-                  setObjectDropdownOpen(true);
-                }}
-                placeholder="Type or search everyday object..."
-                className="w-full rounded-sm border border-[#27272E] bg-[#18181D] py-2 pr-8 pl-8 text-xs text-[#F4F4F0] placeholder-[#6E6E78] transition-colors focus:border-[#F4F4F0] focus:outline-none"
-              />
+            <div className="flex gap-1.5">
+              <div className="relative flex min-w-0 flex-1 items-center">
+                <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#6E6E78]" />
+                <input
+                  id="base-object-input"
+                  type="text"
+                  value={baseObject}
+                  onFocus={() => {
+                    setObjectQuery('');
+                    setObjectDropdownOpen(true);
+                  }}
+                  onChange={(e) => {
+                    setBaseObject(e.target.value);
+                    setObjectQuery(e.target.value);
+                    setObjectDropdownOpen(true);
+                  }}
+                  placeholder="Search EN / RU (e.g. утюг) or custom..."
+                  className="w-full rounded-sm border border-[#27272E] bg-[#18181D] py-2 pr-8 pl-8 text-xs text-[#F4F4F0] placeholder-[#6E6E78] transition-colors focus:border-[#F4F4F0] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  aria-label="Toggle object list"
+                  onClick={() => setObjectDropdownOpen((v) => !v)}
+                  className="absolute right-2 rounded p-0.5 text-[#6E6E78] hover:text-[#F4F4F0]"
+                >
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform ${
+                      objectDropdownOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+              </div>
               <button
                 type="button"
-                aria-label="Toggle object list"
-                onClick={() => setObjectDropdownOpen((v) => !v)}
-                className="absolute right-2 rounded p-0.5 text-[#6E6E78] hover:text-[#F4F4F0]"
+                id="btn-random-object"
+                title="Pick random object from active category"
+                onClick={() => {
+                  const pool = objectSearchResult.pool;
+                  if (pool.length === 0) return;
+                  const pick = pool[Math.floor(Math.random() * pool.length)];
+                  setBaseObject(pick.name);
+                  setObjectQuery('');
+                  setObjectDropdownOpen(false);
+                }}
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm border border-[#27272E] bg-[#18181D] text-[#A1A1AA] transition-colors hover:border-[#F4F4F0] hover:text-[#F4F4F0]"
               >
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${
-                    objectDropdownOpen ? 'rotate-180' : ''
-                  }`}
-                />
+                <Dices className="h-3.5 w-3.5" />
               </button>
             </div>
 
+            {activeRuEntry && (
+              <p className="mt-1 truncate font-mono text-[10px] text-[#7E7E8A]">
+                RU: {activeRuEntry.ru} • {activeRuEntry.categoryRu}
+              </p>
+            )}
+
             {objectDropdownOpen && (
-              <div className="absolute z-30 mt-1 max-h-52 w-full overflow-y-auto rounded-sm border border-[#3A3A44] bg-[#141418] py-1 shadow-xl">
+              <div className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-sm border border-[#3A3A44] bg-[#141418] py-1 shadow-xl">
                 <div className="flex items-center justify-between border-b border-[#27272E] px-2.5 py-1">
                   <span className="font-mono text-[9px] tracking-wider text-[#6E6E78] uppercase">
-                    Select or Keep Custom Text
+                    {objectSearchResult.totalMatches === 0
+                      ? '0 matches — keeping custom text'
+                      : objectSearchResult.totalMatches > 60
+                        ? `${objectSearchResult.totalMatches.toLocaleString()} matches · Top 60`
+                        : `${objectSearchResult.totalMatches} matches`}
                   </span>
                   <button
                     type="button"
@@ -264,26 +349,32 @@ export function LeftConfigPanel() {
                     CLOSE
                   </button>
                 </div>
-                {filteredObjects.map((obj) => {
-                  const isMatch =
-                    obj.name.toLowerCase() === baseObject.trim().toLowerCase();
+                {objectSearchResult.items.map((obj) => {
+                  const isMatch = obj.enLower === baseObject.trim().toLowerCase();
                   return (
                     <button
-                      key={obj.name}
+                      key={`${obj.catId}:${obj.name}`}
                       type="button"
                       onClick={() => {
                         setBaseObject(obj.name);
                         setObjectQuery('');
                         setObjectDropdownOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs transition-colors ${
+                      className={`flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs transition-colors ${
                         isMatch
                           ? 'bg-[#202026] font-medium text-[#F4F4F0]'
                           : 'text-[#D4D4D8] hover:bg-[#1C1C22]'
                       }`}
                     >
-                      <span>{obj.name}</span>
-                      <span className="font-mono text-[9px] text-[#6E6E78] uppercase">
+                      <span className="min-w-0 truncate">
+                        <span className="font-medium text-[#F4F4F0]">
+                          {obj.name}
+                        </span>
+                        <span className="ml-1.5 text-[10px] text-[#8E8E99]">
+                          {obj.ru}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-mono text-[9px] text-[#6E6E78] uppercase">
                         {obj.category}
                       </span>
                     </button>

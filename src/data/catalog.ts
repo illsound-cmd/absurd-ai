@@ -1,8 +1,61 @@
+import objectsDb from './objectsDb.json';
 import {
   ConceptualPrinciple,
   ConceptualTheme,
+  NanoBananaModelMeta,
   StudioColorId,
 } from '@/types/absurd';
+
+export const NANO_BANANA_MODELS: NanoBananaModelMeta[] = [
+  {
+    alias: '3',
+    shortTag: 'NB-3',
+    id: 'gemini-nano-banana-3',
+    label: 'Nano Banana 3 (Default — Flagship up to 8K)',
+    sizes: ['1K', '2K', '4K', '8K'],
+    defaultSize: '2K',
+  },
+  {
+    alias: '2.1',
+    shortTag: 'NB-2.1',
+    id: 'gemini-nano-banana-2.1',
+    label: 'Nano Banana 2.1 (Fast + High Fidelity up to 4K)',
+    sizes: ['1K', '2K', '4K'],
+    defaultSize: '2K',
+  },
+  {
+    alias: 'pro',
+    shortTag: 'NB-PRO',
+    id: 'gemini-3-pro-image',
+    label: 'Nano Banana Pro (Gemini 3 Pro Image, Studio Precision)',
+    sizes: ['1K', '2K', '4K'],
+    defaultSize: '2K',
+  },
+  {
+    alias: '2',
+    shortTag: 'NB-2',
+    id: 'gemini-3.1-flash-image',
+    label: 'Nano Banana 2 (Gemini 3.1 Flash Image)',
+    sizes: ['512', '1K', '2K', '4K'],
+    defaultSize: '2K',
+  },
+  {
+    alias: 'lite',
+    shortTag: 'NB-LITE',
+    id: 'gemini-3.1-flash-lite-image',
+    label: 'Nano Banana 2 Lite (Fastest / 1K)',
+    sizes: ['1K'],
+    defaultSize: '1K',
+  },
+  {
+    alias: '1',
+    shortTag: 'NB-1',
+    id: 'gemini-2.5-flash-image',
+    label: 'Nano Banana 1 (Gemini 2.5 Flash Image, Legacy 1K)',
+    sizes: ['1K'],
+    defaultSize: '1K',
+  },
+];
 
 export interface ThemeMeta {
   id: ConceptualTheme;
@@ -120,45 +173,135 @@ export const CONCEPTUAL_THEMES: ThemeMeta[] = [
   },
 ];
 
+export interface ObjectCategoryMeta {
+  id: string;
+  en: string;
+  ru: string;
+  index: number;
+  count: number;
+}
+
 export interface BaseObjectEntry {
   name: string;
+  ru: string;
+  enLower: string;
+  ruLower: string;
+  catIdx: number;
+  catId: string;
   category: string;
+  categoryRu: string;
   keywords: string[];
   preferredArtworkId: string;
 }
 
-export const BASE_OBJECTS: BaseObjectEntry[] = [
-  { name: 'Old Broom', category: 'Domestic', keywords: ['broom', 'sweep', 'brush', 'handle'], preferredArtworkId: 'broom-wings' },
-  { name: 'Rotary Telephone', category: 'Communication', keywords: ['phone', 'telephone', 'dial', 'receiver', 'payphone'], preferredArtworkId: 'telephone-concrete' },
-  { name: 'Folding Chair', category: 'Furniture', keywords: ['chair', 'seat', 'stool', 'bench', 'monobloc'], preferredArtworkId: 'chair-chains' },
-  { name: 'Cast Iron Anvil', category: 'Industrial', keywords: ['anvil', 'forge', 'iron', 'weight', 'hammer'], preferredArtworkId: 'anvil-teacup' },
-  { name: 'Porcelain Teacup', category: 'Fragile', keywords: ['teacup', 'cup', 'porcelain', 'saucer', 'ceramic', 'mug'], preferredArtworkId: 'anvil-teacup' },
-  { name: 'Vintage Typewriter', category: 'Bureaucratic', keywords: ['typewriter', 'keyboard', 'keys', 'letter', 'platen'], preferredArtworkId: 'typewriter-moss' },
-  { name: 'Glass Hourglass', category: 'Chronometric', keywords: ['hourglass', 'timer', 'clock', 'watch', 'metronome'], preferredArtworkId: 'hourglass-wires' },
-  { name: 'Office Stapler', category: 'Bureaucratic', keywords: ['stapler', 'desk', 'paper', 'binder', 'stamp'], preferredArtworkId: 'stapler-marble' },
-  { name: 'Folding Umbrella', category: 'Weather', keywords: ['umbrella', 'parasol', 'rain', 'canopy'], preferredArtworkId: 'umbrella-stones' },
-  { name: 'Monobloc Plastic Chair', category: 'Furniture', keywords: ['monobloc', 'chair', 'plastic'], preferredArtworkId: 'chair-chains' },
-  { name: 'Concrete Cinderblock', category: 'Architectural', keywords: ['cinderblock', 'concrete', 'brick', 'block'], preferredArtworkId: 'telephone-concrete' },
-  { name: 'Filing Cabinet Drawer', category: 'Bureaucratic', keywords: ['cabinet', 'file', 'drawer', 'archive'], preferredArtworkId: 'stapler-marble' },
-  { name: 'Brass Alarm Clock', category: 'Chronometric', keywords: ['clock', 'alarm', 'bell', 'time'], preferredArtworkId: 'hourglass-wires' },
-  { name: 'Wooden Step Ladder', category: 'Domestic', keywords: ['ladder', 'step', 'wood', 'scaffold'], preferredArtworkId: 'broom-wings' },
-  { name: 'Payphone Handset', category: 'Communication', keywords: ['payphone', 'handset', 'cord', 'booth'], preferredArtworkId: 'telephone-concrete' },
-  { name: 'Parking Meter', category: 'Civic', keywords: ['meter', 'parking', 'coin', 'post'], preferredArtworkId: 'hourglass-wires' },
-  { name: 'Tin Watering Can', category: 'Domestic', keywords: ['watering', 'can', 'tin', 'garden'], preferredArtworkId: 'umbrella-stones' },
-  { name: 'Ironing Board', category: 'Domestic', keywords: ['ironing', 'board', 'laundry'], preferredArtworkId: 'broom-wings' },
-  { name: 'CRT Field Monitor', category: 'Electronic', keywords: ['crt', 'monitor', 'tv', 'screen', 'television'], preferredArtworkId: 'telephone-concrete' },
-  { name: 'Marble Bust Fragment', category: 'Classical', keywords: ['marble', 'bust', 'statue', 'stone'], preferredArtworkId: 'stapler-marble' },
-  { name: 'Cast Iron Kettlebell', category: 'Industrial', keywords: ['kettlebell', 'weight', 'dumbbell', 'iron'], preferredArtworkId: 'anvil-teacup' },
-  { name: 'Traffic Cone', category: 'Civic', keywords: ['cone', 'traffic', 'road', 'barrier'], preferredArtworkId: 'umbrella-stones' },
-  { name: 'Leather Briefcase', category: 'Bureaucratic', keywords: ['briefcase', 'suitcase', 'bag', 'luggage'], preferredArtworkId: 'stapler-marble' },
-  { name: 'Rotary Desk Fan', category: 'Domestic', keywords: ['fan', 'blades', 'motor'], preferredArtworkId: 'broom-wings' },
-  { name: 'Brass Megaphone', category: 'Communication', keywords: ['megaphone', 'horn', 'speaker', 'bullhorn'], preferredArtworkId: 'chair-chains' },
-  { name: 'Mechanical Metronome', category: 'Chronometric', keywords: ['metronome', 'pendulum', 'tempo'], preferredArtworkId: 'hourglass-wires' },
-  { name: 'Porcelain Washbasin', category: 'Fragile', keywords: ['sink', 'washbasin', 'basin', 'ceramic'], preferredArtworkId: 'anvil-teacup' },
-  { name: 'Shopping Trolley Basket', category: 'Civic', keywords: ['trolley', 'cart', 'basket', 'wire'], preferredArtworkId: 'chair-chains' },
-  { name: 'Manual Adding Machine', category: 'Bureaucratic', keywords: ['calculator', 'adding', 'receipt', 'ledger'], preferredArtworkId: 'typewriter-moss' },
-  { name: 'Fire Extinguisher', category: 'Industrial', keywords: ['extinguisher', 'cylinder', 'valve'], preferredArtworkId: 'telephone-concrete' },
-];
+const CATEGORY_ARTWORK_FALLBACK: Record<string, string> = {
+  domestic: 'broom-wings',
+  kitchen: 'anvil-teacup',
+  office: 'stapler-marble',
+  furniture: 'chair-chains',
+  workshop: 'anvil-teacup',
+  electronics: 'telephone-concrete',
+  chronometry: 'hourglass-wires',
+  clothing: 'umbrella-stones',
+  civic: 'telephone-concrete',
+  medical: 'hourglass-wires',
+  music: 'chair-chains',
+  garden: 'typewriter-moss',
+  transport: 'umbrella-stones',
+  maritime: 'umbrella-stones',
+  sports: 'chair-chains',
+  stationery: 'typewriter-moss',
+  vessels: 'anvil-teacup',
+  ritual: 'stapler-marble',
+  hardware: 'anvil-teacup',
+  optics: 'hourglass-wires',
+};
+
+const CURATED_ARTWORK_OVERRIDES: Record<string, string> = {
+  'old broom': 'broom-wings',
+  'wooden step ladder': 'broom-wings',
+  'ironing board': 'broom-wings',
+  'rotary desk fan': 'broom-wings',
+  'rotary telephone': 'telephone-concrete',
+  'concrete cinderblock': 'telephone-concrete',
+  'payphone handset': 'telephone-concrete',
+  'crt field monitor': 'telephone-concrete',
+  'fire extinguisher': 'telephone-concrete',
+  'folding chair': 'chair-chains',
+  'monobloc plastic chair': 'chair-chains',
+  'brass megaphone': 'chair-chains',
+  'shopping trolley basket': 'chair-chains',
+  'cast iron anvil': 'anvil-teacup',
+  'porcelain teacup': 'anvil-teacup',
+  'cast iron kettlebell': 'anvil-teacup',
+  'porcelain washbasin': 'anvil-teacup',
+  'vintage typewriter': 'typewriter-moss',
+  'manual adding machine': 'typewriter-moss',
+  'glass hourglass': 'hourglass-wires',
+  'brass alarm clock': 'hourglass-wires',
+  'parking meter': 'hourglass-wires',
+  'mechanical metronome': 'hourglass-wires',
+  'office stapler': 'stapler-marble',
+  'filing cabinet drawer': 'stapler-marble',
+  'marble bust fragment': 'stapler-marble',
+  'leather briefcase': 'stapler-marble',
+  'folding umbrella': 'umbrella-stones',
+  'tin watering can': 'umbrella-stones',
+  'traffic cone': 'umbrella-stones',
+};
+
+type RawObjectsDb = {
+  categories: Array<{ id: string; en: string; ru: string }>;
+  items: Array<[string, string, number]>;
+};
+
+const RAW_DB = objectsDb as RawObjectsDb;
+
+const categoryCounts = new Array<number>(RAW_DB.categories.length).fill(0);
+for (const item of RAW_DB.items) {
+  const cIdx = item[2];
+  if (cIdx >= 0 && cIdx < categoryCounts.length) {
+    categoryCounts[cIdx]++;
+  }
+}
+
+export const OBJECT_CATEGORIES: ObjectCategoryMeta[] = RAW_DB.categories.map(
+  (c, index) => ({
+    id: c.id,
+    en: c.en,
+    ru: c.ru,
+    index,
+    count: categoryCounts[index] ?? 0,
+  })
+);
+
+export const BASE_OBJECTS: BaseObjectEntry[] = RAW_DB.items.map(
+  ([en, ru, catIdx]) => {
+    const cat = OBJECT_CATEGORIES[catIdx] ?? OBJECT_CATEGORIES[0];
+    const enLower = en.toLowerCase();
+    const ruLower = ru.toLowerCase();
+    const keywords = enLower
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4);
+    const preferredArtworkId =
+      CURATED_ARTWORK_OVERRIDES[enLower] ??
+      CATEGORY_ARTWORK_FALLBACK[cat.id] ??
+      'broom-wings';
+
+    return {
+      name: en,
+      ru,
+      enLower,
+      ruLower,
+      catIdx,
+      catId: cat.id,
+      category: cat.en,
+      categoryRu: cat.ru,
+      keywords,
+      preferredArtworkId,
+    };
+  }
+);
 
 export interface StudioColorMeta {
   id: StudioColorId;

@@ -56,7 +56,14 @@ interface AbsurdActions {
   setHistoryDrawerOpen: (open: boolean) => void;
   setExportModalOpen: (open: boolean) => void;
   setSettingsModalOpen: (open: boolean) => void;
-  setApiConfig: (provider: ApiProviderId, apiKey: string) => void;
+  setApiConfig: (config: {
+    provider: ApiProviderId;
+    apiKey: string;
+    nanoModelId?: string;
+    customModelId?: string;
+    imageSize?: import('@/types/absurd').NanoBananaImageSize;
+    useLiveCurator?: boolean;
+  }) => void;
 
   updateLayerValue: (id: string, value: string) => void;
   toggleLayerLock: (id: string) => void;
@@ -164,6 +171,10 @@ function buildInitialState(): AbsurdState {
     settingsModalOpen: false,
     apiProvider: 'builtin',
     apiKey: '',
+    nanoModelId: 'gemini-nano-banana-3',
+    customModelId: '',
+    imageSize: '2K',
+    useLiveCurator: true,
   };
 }
 
@@ -263,7 +274,15 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
   setHistoryDrawerOpen: (historyDrawerOpen) => set({ historyDrawerOpen }),
   setExportModalOpen: (exportModalOpen) => set({ exportModalOpen }),
   setSettingsModalOpen: (settingsModalOpen) => set({ settingsModalOpen }),
-  setApiConfig: (apiProvider, apiKey) => set({ apiProvider, apiKey }),
+  setApiConfig: (config) =>
+    set((state) => ({
+      apiProvider: config.provider,
+      apiKey: config.apiKey,
+      nanoModelId: config.nanoModelId ?? state.nanoModelId,
+      customModelId: config.customModelId ?? state.customModelId,
+      imageSize: config.imageSize ?? state.imageSize,
+      useLiveCurator: config.useLiveCurator ?? state.useLiveCurator,
+    })),
 
   updateLayerValue: (id, value) =>
     set((state) => ({
@@ -303,8 +322,38 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
 
   loadInitialExhibit: () => {
     const state = get();
-    if (!state.curatorStatement || !state.imageUrl) {
-      set(buildInitialState());
+    const patch: Partial<AbsurdState> =
+      !state.curatorStatement || !state.imageUrl ? buildInitialState() : {};
+
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = window.localStorage.getItem('absurd_ai_gemini_config_v1');
+        if (raw) {
+          const saved = JSON.parse(raw) as {
+            provider?: ApiProviderId;
+            apiKey?: string;
+            modelId?: string;
+            customModelId?: string;
+            imageSize?: import('@/types/absurd').NanoBananaImageSize;
+            useLiveCurator?: boolean;
+          };
+          if (saved && saved.apiKey) {
+            patch.apiProvider =
+              saved.provider === 'gemini' ? 'gemini' : 'builtin';
+            patch.apiKey = saved.apiKey;
+            patch.nanoModelId = saved.modelId || 'gemini-nano-banana-3';
+            patch.customModelId = saved.customModelId || '';
+            patch.imageSize = saved.imageSize || '2K';
+            patch.useLiveCurator = saved.useLiveCurator !== false;
+          }
+        }
+      } catch {
+        // Ignore invalid localStorage config
+      }
+    }
+
+    if (Object.keys(patch).length > 0) {
+      set(patch);
     }
   },
 
@@ -324,6 +373,8 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
     try {
       const useLiveApi =
         state.apiProvider !== 'builtin' && state.apiKey.trim().length > 0;
+      const useLiveCuratorCall =
+        useLiveApi && (state.apiProvider !== 'gemini' || state.useLiveCurator);
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
       };
@@ -333,7 +384,8 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
       }
 
       let curatorData: CuratorApiResponse | null = null;
-      if (useLiveApi) {
+      if (useLiveCuratorCall) {
+        let curatorError: Error | null = null;
         try {
           const curatorRes = await fetch('/api/curator', {
             method: 'POST',
@@ -349,16 +401,17 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
           if (curatorRes.ok) {
             curatorData = (await curatorRes.json()) as CuratorApiResponse;
           } else if (curatorRes.status !== 403) {
-            throw new Error(`Curator error (${curatorRes.status})`);
+            const errBody = (await curatorRes.json().catch(() => null)) as {
+              error?: string;
+            } | null;
+            curatorError = new Error(
+              errBody?.error || `Curator error (${curatorRes.status})`
+            );
           }
-        } catch (err) {
-          if (
-            err instanceof Error &&
-            err.message.startsWith('Curator error (')
-          ) {
-            throw err;
-          }
+        } catch {
+          // Network failure handled by curator fallback unless explicit server error occurred
         }
+        if (curatorError) throw curatorError;
       }
 
       if (!curatorData) {
@@ -385,6 +438,7 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
 
       let artistData: ArtistGenerateResponse | null = null;
       if (useLiveApi) {
+        let artistError: Error | null = null;
         try {
           const artistRes = await fetch('/api/generate', {
             method: 'POST',
@@ -401,21 +455,24 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
               curatorStatement: statement,
               seed: nextSeed,
               mode: 'full',
+              nanoModelId: state.customModelId.trim() || state.nanoModelId,
+              imageSize: state.imageSize,
             }),
           });
           if (artistRes.ok) {
             artistData = (await artistRes.json()) as ArtistGenerateResponse;
           } else if (artistRes.status !== 403) {
-            throw new Error(`Artist render error (${artistRes.status})`);
+            const errBody = (await artistRes.json().catch(() => null)) as {
+              error?: string;
+            } | null;
+            artistError = new Error(
+              errBody?.error || `Artist render error (${artistRes.status})`
+            );
           }
-        } catch (err) {
-          if (
-            err instanceof Error &&
-            err.message.startsWith('Artist render error (')
-          ) {
-            throw err;
-          }
+        } catch {
+          // Network failure handled by curated fallback unless explicit server error occurred
         }
+        if (artistError) throw artistError;
       }
 
       if (!artistData) {
@@ -505,6 +562,8 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
     try {
       const useLiveApi =
         state.apiProvider !== 'builtin' && state.apiKey.trim().length > 0;
+      const useLiveCuratorCall =
+        useLiveApi && (state.apiProvider !== 'gemini' || state.useLiveCurator);
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
       };
@@ -517,7 +576,8 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
         state.layers.find((l) => l.role === 'BASE')?.value || state.baseObject;
 
       let curatorData: CuratorApiResponse | null = null;
-      if (useLiveApi) {
+      if (useLiveCuratorCall) {
+        let curatorError: Error | null = null;
         try {
           const curatorRes = await fetch('/api/curator', {
             method: 'POST',
@@ -535,16 +595,17 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
           if (curatorRes.ok) {
             curatorData = (await curatorRes.json()) as CuratorApiResponse;
           } else if (curatorRes.status !== 403) {
-            throw new Error(`Selective curation failed (${curatorRes.status})`);
+            const errBody = (await curatorRes.json().catch(() => null)) as {
+              error?: string;
+            } | null;
+            curatorError = new Error(
+              errBody?.error || `Selective curation failed (${curatorRes.status})`
+            );
           }
-        } catch (err) {
-          if (
-            err instanceof Error &&
-            err.message.startsWith('Selective curation failed (')
-          ) {
-            throw err;
-          }
+        } catch {
+          // Network failure handled by curator fallback unless explicit server error occurred
         }
+        if (curatorError) throw curatorError;
       }
 
       if (!curatorData) {
@@ -573,6 +634,7 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
 
       let artistData: ArtistGenerateResponse | null = null;
       if (useLiveApi) {
+        let artistError: Error | null = null;
         try {
           const artistRes = await fetch('/api/generate', {
             method: 'POST',
@@ -589,21 +651,26 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
               curatorStatement: statement,
               seed: activeSeed,
               mode: 'selective_regen',
+              nanoModelId: state.customModelId.trim() || state.nanoModelId,
+              imageSize: state.imageSize,
+              referenceImageDataUrl:
+                state.imageSource === 'live_api' ? state.imageUrl : undefined,
             }),
           });
           if (artistRes.ok) {
             artistData = (await artistRes.json()) as ArtistGenerateResponse;
           } else if (artistRes.status !== 403) {
-            throw new Error(`Selective render failed (${artistRes.status})`);
+            const errBody = (await artistRes.json().catch(() => null)) as {
+              error?: string;
+            } | null;
+            artistError = new Error(
+              errBody?.error || `Selective render failed (${artistRes.status})`
+            );
           }
-        } catch (err) {
-          if (
-            err instanceof Error &&
-            err.message.startsWith('Selective render failed (')
-          ) {
-            throw err;
-          }
+        } catch {
+          // Network failure handled by curated fallback unless explicit server error occurred
         }
+        if (artistError) throw artistError;
       }
 
       if (!artistData) {
@@ -710,7 +777,7 @@ export const useAbsurdStore = create<AbsurdStore>((set, get) => ({
       CONCEPTUAL_THEMES[Math.floor(Math.random() * CONCEPTUAL_THEMES.length)]
         .id;
     const baseObject =
-      BASE_OBJECTS[Math.floor(Math.random() * 9)].name;
+      BASE_OBJECTS[Math.floor(Math.random() * BASE_OBJECTS.length)].name;
     const principle =
       CONCEPTUAL_PRINCIPLES[
         Math.floor(Math.random() * CONCEPTUAL_PRINCIPLES.length)

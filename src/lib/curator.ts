@@ -45,11 +45,13 @@ function findMatchingArtwork(baseObject: string, theme: ConceptualTheme) {
   );
   if (byObject) return byObject;
 
-  const catalogEntry = BASE_OBJECTS.find(
-    (o) =>
-      o.name.toLowerCase() === lower ||
+  const catalogEntry =
+    BASE_OBJECTS.find(
+      (o) => o.enLower === lower || o.ruLower === lower
+    ) ??
+    BASE_OBJECTS.find((o) =>
       o.keywords.some((kw) => lower.includes(kw))
-  );
+    );
   if (catalogEntry) {
     const mapped = CURATED_ARTWORKS.find(
       (a) => a.id === catalogEntry.preferredArtworkId

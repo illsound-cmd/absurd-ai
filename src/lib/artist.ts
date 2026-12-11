@@ -117,11 +117,13 @@ export function matchStudioArtwork(
   let bestScore = -1;
   let bestArtwork = CURATED_ARTWORKS[0];
 
-  const objectEntry = BASE_OBJECTS.find(
-    (entry) =>
-      entry.name.toLowerCase() === baseLower ||
+  const objectEntry =
+    BASE_OBJECTS.find(
+      (entry) => entry.enLower === baseLower || entry.ruLower === baseLower
+    ) ??
+    BASE_OBJECTS.find((entry) =>
       entry.keywords.some((kw) => baseLower.includes(kw))
-  );
+    );
 
   for (const art of CURATED_ARTWORKS) {
     let score = 0;

@@ -71,6 +71,7 @@ export function CenterArtCanvas() {
   const togglePromptInspector = useAbsurdStore((s) => s.togglePromptInspector);
   const kineticPreview = useAbsurdStore((s) => s.kineticPreview);
   const toggleKineticPreview = useAbsurdStore((s) => s.toggleKineticPreview);
+  const [copiedMj9, setCopiedMj9] = useState(false);
   const kineticStyle = useAbsurdStore((s) => s.kineticStyle);
   const setKineticStyle = useAbsurdStore((s) => s.setKineticStyle);
 
@@ -287,6 +288,18 @@ export function CenterArtCanvas() {
     }
   };
 
+  const handleCopyMj9 = async () => {
+    const base = (compiledPrompt || promptParts.fullPrompt).trim();
+    const mj9 = `${base} --ar ${aspectRatio} --v 9 --style raw --no cgi, 3d render, glowing, neon, sci-fi`;
+    try {
+      await navigator.clipboard.writeText(mj9);
+      setCopiedMj9(true);
+      setTimeout(() => setCopiedMj9(false), 1800);
+    } catch {
+      // Clipboard fallback ignored cleanly
+    }
+  };
+
   const handleNextToLayers = () => {
     setActiveStage(2);
     const layerPanel = document.getElementById('right-layer-manager');
@@ -388,6 +401,26 @@ export function CenterArtCanvas() {
           >
             <FileText className="h-3 w-3" />
             <span>Plaque</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-copy-mj9"
+            onClick={() => void handleCopyMj9()}
+            title="Copy Midjourney v9 formatted prompt"
+            className="flex items-center gap-1.5 rounded-sm border border-[#27272E] bg-[#18181D] px-2 py-1 font-mono text-[10px] text-[#D4D4D8] transition-colors hover:border-[#F4F4F0] hover:text-[#F4F4F0]"
+          >
+            {copiedMj9 ? (
+              <>
+                <Check className="h-3 w-3" />
+                <span>Copied MJ9</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" />
+                <span>Copy MJ v9</span>
+              </>
+            )}
           </button>
 
           <button
@@ -528,6 +561,22 @@ export function CenterArtCanvas() {
                   ) : (
                     <>
                       <Copy className="h-3 w-3" /> Copy
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  id="btn-copy-mj9-inspector"
+                  onClick={() => void handleCopyMj9()}
+                  className="flex items-center gap-1 rounded-sm border border-[#27272E] bg-[#18181D] px-2 py-0.5 font-mono text-[10px] text-[#D4D4D8] hover:text-[#F4F4F0]"
+                >
+                  {copiedMj9 ? (
+                    <>
+                      <Check className="h-3 w-3" /> Copied MJ9
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" /> Copy MJ v9
                     </>
                   )}
                 </button>
